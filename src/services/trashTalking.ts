@@ -192,14 +192,15 @@ export function setupTrashTalkingCron(client: Client) {
       const allUsers = await userRepository.find();
       
       for (const user of allUsers) {
-        if (!user.updatedAt) continue;
+        if (!user.lastActivityDate) continue;
 
-        const lastUpdate = new Date(user.updatedAt);
+        const lastUpdate = new Date(user.lastActivityDate);
         const diffTime = now.getTime() - lastUpdate.getTime();
         const diffHours = Math.floor(diffTime / (1000 * 60 * 60));
         const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
 
         if (diffHours < 24) continue;
+        if (diffDays >= 7) continue;
 
         const lastCharge = user.lastChargeDate ? new Date(user.lastChargeDate) : null;
         const shouldCharge = !lastCharge ||

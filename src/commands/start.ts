@@ -1,7 +1,6 @@
-import { SlashCommandBuilder, ChatInputCommandInteraction, PermissionFlagsBits, GuildScheduledEventEntityType, GuildScheduledEventPrivacyLevel } from "discord.js";
+import { SlashCommandBuilder, ChatInputCommandInteraction, PermissionFlagsBits } from "discord.js";
 import { DataSource } from "typeorm";
 import { Event } from "../models/event";
-import { envs } from "../config/envs";
 
 export const StartData = new SlashCommandBuilder()
   .setName("start")
@@ -48,43 +47,15 @@ export async function StartExecute(
 
     await eventRepository.save(newEvent);
 
-    try {
-      const guild = interaction.guild!;
-      const scheduledEvent = await guild.scheduledEvents.create({
-        name: "🏆 Evento Trimestral de Aura",
-        description: `Evento de competição de aura! Poste suas fotos de treino e ganhe pontos. O vencedor será anunciado em ${endDate.toLocaleDateString("pt-BR")}!`,
-        scheduledStartTime: today,
-        scheduledEndTime: endDate,
-        privacyLevel: GuildScheduledEventPrivacyLevel.GuildOnly,
-        entityType: GuildScheduledEventEntityType.External,
-        entityMetadata: {
-          location: "Academia/Treino"
-        }
-      });
+    await interaction.editReply({
+      content:
+        `✅ **NOVO EVENTO TRIMESTRAL INICIADO!** 🎉\n\n` +
+        `📅 **Início:** ${today.toLocaleDateString("pt-BR")}\n` +
+        `🏁 **Fim:** ${endDate.toLocaleDateString("pt-BR")}\n\n` +
+        `Poste suas fotos de treino e acumule aura! 💪`,
+    });
 
-      newEvent.discordEventId = scheduledEvent.id;
-      await eventRepository.save(newEvent);
-
-      await interaction.editReply({
-        content:
-          `✅ **NOVO EVENTO TRIMESTRAL INICIADO!** 🎉\n\n` +
-          `📅 **Início:** ${today.toLocaleDateString("pt-BR")}\n` +
-          `🏁 **Fim:** ${endDate.toLocaleDateString("pt-BR")}\n\n` +
-          `O evento Discord foi criado com sucesso! 💪`
-      });
-
-      console.log(`Novo evento criado: ${today.toLocaleDateString()} - ${endDate.toLocaleDateString()}`);
-      console.log(`Evento Discord criado com ID: ${scheduledEvent.id}`);
-    } catch (error) {
-      console.error("Erro ao criar evento Discord:", error);
-      await interaction.editReply({
-        content:
-          `⚠️ **EVENTO INICIADO COM RESSALVAS**\n\n` +
-          `📅 **Início:** ${today.toLocaleDateString("pt-BR")}\n` +
-          `🏁 **Fim:** ${endDate.toLocaleDateString("pt-BR")}\n\n` +
-          `O evento foi criado no banco de dados, mas houve um erro ao criar o evento no Discord.`
-      });
-    }
+    console.log(`Novo evento criado: ${today.toLocaleDateString()} - ${endDate.toLocaleDateString()}`);
   } catch (error) {
     console.error("Erro ao iniciar evento:", error);
     await interaction.editReply({

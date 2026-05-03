@@ -70,38 +70,21 @@ export async function FinishExecute(
         `🏆🎉 **EVENTO TRIMESTRAL FINALIZADO!** 🎉🏆\n\n` +
         `Parabéns <@${winnerUser.discordId}> (${discordUser.username})!\n` +
         `Você venceu o evento com **${winnerUser.aura}** de aura!\n\n` +
-        `Os pontos foram resetados! 💪`
+        `O ranking foi zerado para o próximo evento! 💪`
       );
     }
 
     activeEvent.isActive = false;
     await eventRepository.save(activeEvent);
 
-    if (activeEvent.discordEventId) {
-      try {
-        const guild = interaction.guild!;
-        const scheduledEvent = await guild.scheduledEvents.fetch(activeEvent.discordEventId);
-        if (scheduledEvent) {
-          await scheduledEvent.delete();
-          console.log("Evento Discord finalizado");
-        }
-      } catch (error) {
-        console.error("Erro ao deletar evento Discord:", error);
-      }
-    }
-
-    const allUsers = await userRepository.find();
-    for (const user of allUsers) {
-      user.aura = 0;
-      await userRepository.save(user);
-    }
+    await userRepository.delete({});
 
     await interaction.editReply({
       content:
         `✅ **EVENTO FINALIZADO COM SUCESSO!** 🎉\n\n` +
         `🏆 **Vencedor:** <@${winnerUser.discordId}>\n` +
         `💪 **Aura Final:** ${winnerUser.aura}\n\n` +
-        `Todos os pontos foram resetados!\n` +
+        `Todos os participantes foram removidos do ranking.\n` +
         `Use \`/start\` para iniciar um novo evento.`
     });
 

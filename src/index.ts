@@ -74,6 +74,7 @@ client.on("messageCreate", async (message) => {
 
   user.aura = (user.aura || 0) + 1;
   user.updatedAt = getCurrentDateSaoPaulo();
+  user.lastActivityDate = getCurrentDateSaoPaulo();
 
   await userRepository.save(user);
 
