@@ -26,7 +26,6 @@ export async function FinishExecute(
 
   try {
     const eventRepository = AppDataSource.getRepository(Event);
-    const winnerRepository = AppDataSource.getRepository(Winner);
     const userRepository = AppDataSource.getRepository(User);
 
     const activeEvent = await eventRepository.findOne({
@@ -54,15 +53,24 @@ export async function FinishExecute(
 
     const winnerUser = topUsers[0];
 
-    const winner = winnerRepository.create({
-      discordId: winnerUser.discordId,
-      finalAura: winnerUser.aura,
-      eventId: activeEvent.id,
-      event: activeEvent,
+    // Tudo no banco numa transação só: ou fecha o evento E zera o ranking, ou nada muda.
+    await AppDataSource.transaction(async (manager) => {
+      const winner = manager.create(Winner, {
+        discordId: winnerUser.discordId,
+        finalAura: winnerUser.aura,
+        eventId: activeEvent.id,
+        event: activeEvent,
+      });
+      await manager.save(winner);
+
+      activeEvent.isActive = false;
+      await manager.save(activeEvent);
+
+      // delete({}) é recusado pelo TypeORM 0.3 ("Empty criteria(s) are not allowed").
+      await manager.createQueryBuilder().delete().from(User).execute();
     });
 
-    await winnerRepository.save(winner);
-
+    // Anuncia só depois que o banco foi de fato atualizado.
     const channel = await interaction.client.channels.fetch(envs.AURA_CHANNEL_ID);
     if (channel && channel instanceof TextChannel) {
       const discordUser = await interaction.client.users.fetch(winnerUser.discordId);
@@ -73,11 +81,6 @@ export async function FinishExecute(
         `O ranking foi zerado para o próximo evento! 💪`
       );
     }
-
-    activeEvent.isActive = false;
-    await eventRepository.save(activeEvent);
-
-    await userRepository.delete({});
 
     await interaction.editReply({
       content:
